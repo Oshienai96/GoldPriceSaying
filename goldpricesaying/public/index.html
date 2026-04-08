@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>金价监控</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #1a1a2e;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .price-card {
+            background: linear-gradient(135deg, #ffd700 0%, #ffb800 100%);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            color: #1a1a2e;
+        }
+
+        .price-label {
+            font-size: 16px;
+            margin-bottom: 10px;
+            opacity: 0.8;
+        }
+
+        .price-value {
+            font-size: 48px;
+            font-weight: bold;
+        }
+
+        .price-unit {
+            font-size: 18px;
+            opacity: 0.8;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 15px 0;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .info-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .info-value {
+            color: #1a1a2e;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .refresh-btn {
+            background: #1a1a2e;
+            color: #ffd700;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .refresh-btn:hover {
+            background: #2d2d4a;
+            transform: translateY(-2px);
+        }
+
+        .refresh-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            color: #666;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .error {
+            color: #e74c3c;
+            margin-top: 15px;
+            padding: 10px;
+            background: #ffeaea;
+            border-radius: 8px;
+        }
+
+        .alert {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            z-index: 9999;
+            text-align: center;
+            animation: pulse 1s infinite;
+            border: 3px solid #ffd700;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(255, 215, 0, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 215, 0, 0);
+            }
+        }
+
+        .alert h3 {
+            margin-bottom: 20px;
+            color: #1a1a2e;
+        }
+
+        .alert p {
+            margin-bottom: 30px;
+            font-size: 18px;
+        }
+
+        .alert button {
+            background: #1a1a2e;
+            color: #ffd700;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .alert button:hover {
+            background: #2d2d4a;
+            transform: translateY(-2px);
+        }
+
+        .settings {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .settings h3 {
+            margin-bottom: 15px;
+            color: #1a1a2e;
+        }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 10px 0;
+        }
+
+        .setting-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .setting-input {
+            width: 100px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .save-btn {
+            background: #1a1a2e;
+            color: #ffd700;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 15px;
+        }
+
+        .save-btn:hover {
+            background: #2d2d4a;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>实时金价</h1>
+        <p class="subtitle">realTime goldprice</p>
+
+        <div class="price-card">
+            <div class="price-label">主屏幕</div>
+            <div class="price-value" id="price">1000</div>
+            <div class="price-unit" id="unit">RMB/GRAM</div>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">更新時間</span>
+            <span class="info-value" id="updateTime">--</span>
+        </div>
+
+        <!-- 新增：当日高低价 + 涨跌幅 -->
+        <div class="info-row">
+            <span class="info-label">今日最高</span>
+            <span class="info-value" id="todayHigh">--</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">今日最低</span>
+            <span class="info-value" id="todayLow">--</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">24h涨跌幅</span>
+            <span class="info-value" id="priceChange">--</span>
+        </div>
+
+        <button class="refresh-btn" onclick="fetchGoldPrice()">refresh</button>
+        <div class="loading" id="loading"></div>
+        <div class="error" id="error"></div>
+
+        <div class="settings">
+            <h3>设置</h3>
+            <div class="setting-row">
+                <span class="setting-label">期望卖出价格</span>
+                <input type="number" class="setting-input" id="sellPrice" step="0.01" placeholder="输入价格">
+            </div>
+            <div class="setting-row">
+                <span class="setting-label">期望购入价格</span>
+                <input type="number" class="setting-input" id="buyPrice" step="0.01" placeholder="输入价格">
+            </div>
+            <!-- 新增：幅度提醒设置 -->
+            <div class="setting-row">
+                <span class="setting-label">提醒幅度(%)</span>
+                <input type="number" class="setting-input" id="alertPercent" value="20" step="0.1" placeholder="提醒幅度">
+            </div>
+            <button class="save-btn" onclick="saveSettings()">保存设置</button>
+        </div>
+    </div>
+
+    <script>
+        // 请求通知权限
+        function requestNotificationPermission() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission().then(permission => {
+                    if (permission === 'granted') {
+                        console.log('通知权限已获得');
+                    } else {
+                        console.log('通知权限被拒绝');
+                    }
+                });
+            }
+        }
+
+        // 加载设置
+        function loadSettings() {
+            const sellPrice = localStorage.getItem('sellPrice');
+            const buyPrice = localStorage.getItem('buyPrice');
+            const alertPercent = localStorage.getItem('alertPercent');
+
+            if (sellPrice) document.getElementById('sellPrice').value = sellPrice;
+            if (buyPrice) document.getElementById('buyPrice').value = buyPrice;
+            if (alertPercent) document.getElementById('alertPercent').value = alertPercent;
+        }
+
+        // 保存设置
+        function saveSettings() {
+            const sellPrice = document.getElementById('sellPrice').value;
+            const buyPrice = document.getElementById('buyPrice').value;
+            const alertPercent = document.getElementById('alertPercent').value;
+
+            if (sellPrice) localStorage.setItem('sellPrice', sellPrice);
+            if (buyPrice) localStorage.setItem('buyPrice', buyPrice);
+            if (alertPercent) localStorage.setItem('alertPercent', alertPercent);
+
+            requestNotificationPermission();
+            alert('设置已保存');
+        }
+
+        // 显示浏览器通知
+        function showNotification_repeat(title, message) {
+            if (!('Notification' in window)) return;
+
+            // 强制请求权限（确保不静默失败）
+            if (Notification.permission !== 'granted') {
+                Notification.requestPermission();
+                return;
+            }
+
+            // 关键修复：去掉 tag，不覆盖；随机 ID 保证每条都独立弹出
+            const randomTag = 'gold-alert-' + Date.now();
+
+            new Notification(title, {
+                body: message,
+                icon: 'https://via.placeholder.com/128',
+                tag: randomTag,    // 不重复！每条通知独立
+                requireInteraction: true,  // 必须手动关闭
+                silent: false,             // 有声音
+                renotify: true             // 新通知必须提醒
+            });
+        }
+
+        function showNotification(title, message) {
+            if ('Notification' in window) {
+                if (Notification.permission === 'granted') {
+                    new Notification(title, {
+                        body: message,
+                        icon: 'https://via.placeholder.com/128',
+                        //tag: 'gold-price-alert',
+                        requireInteraction: false,
+                        silent: false
+                    });
+
+                    // setTimeout(() => {
+                    //     notification.close();
+                    // }, 3000); // 3000ms = 3秒
+                } else if (Notification.permission !== 'denied') {
+                    Notification.requestPermission().then(permission => {
+                        if (permission === 'granted') {
+                            new Notification(title, {
+                                body: message,
+                                icon: 'https://via.placeholder.com/128',
+                                //tag: 'gold-price-alert',
+                                requireInteraction: false,
+                                silent: false
+                            });
+                            // setTimeout(() => {
+                            //     notification.close();
+                            // }, 3000); // 3000ms = 3秒
+                        }
+                    });
+                }
+            }
+        }
+
+        // 聚焦浏览器窗口
+        function focusWindow() {
+            if (window.focus) window.focus();
+        }
+
+        // 显示提醒
+        function showAlert(title, message) {
+            focusWindow();
+            showNotification(title, message);
+
+            const existingAlerts = document.querySelectorAll('.alert');
+            existingAlerts.forEach(alert => alert.remove());
+
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert';
+            alertDiv.innerHTML = `
+                <h3>${title}</h3>
+                <p>${message}</p>
+                <button onclick="this.parentElement.remove()">确认</button>
+            `;
+            document.body.appendChild(alertDiv);
+            alertDiv.focus();
+        }
+
+        // 初始化今日高低价数据（跨日自动重置）
+        function initTodayPriceData() {
+            const today = new Date().toLocaleDateString();
+            const recordDate = localStorage.getItem('priceRecordDate');
+
+            if (recordDate !== today) {
+                localStorage.setItem('priceRecordDate', today);
+                localStorage.setItem('todayHigh', '0');
+                localStorage.setItem('todayLow', '999999');
+                localStorage.setItem('lastPrice', '0');
+            }
+        }
+
+        // 更新今日最高/最低价
+        function updateTodayPrice(price) {
+            initTodayPriceData();
+            let todayHigh = parseFloat(localStorage.getItem('todayHigh')) || 0;
+            let todayLow = parseFloat(localStorage.getItem('todayLow')) || 999999;
+
+            if (price > todayHigh) {
+                todayHigh = price;
+                localStorage.setItem('todayHigh', todayHigh);
+            }
+            if (price < todayLow) {
+                todayLow = price;
+                localStorage.setItem('todayLow', todayLow);
+            }
+
+            document.getElementById('todayHigh').textContent = todayHigh.toFixed(2);
+            document.getElementById('todayLow').textContent = todayLow.toFixed(2);
+        }
+
+        // 记录最大、最小价格和上次价格，计算涨跌幅并检查是否超过设定的提醒幅度
+        function updateThreshold() {
+            const minPrice = parseFloat(localStorage.getItem('todayLow')) || currentPrice;
+            const maxPrice = parseFloat(localStorage.getItem('todayHigh')) || currentPrice;
+            const alertPercent = parseFloat(localStorage.getItem('alertPercent')) || 20;
+
+            const change = ((maxPrice - minPrice) / minPrice) * 100;
+            const changeAbs = Math.abs(change);
+            if (changeAbs >= alertPercent) {
+                const type = "大幅波动";
+                showAlert(
+                    "価額変動注意",
+                    `价格${type}！变动幅度 ${change.toFixed(2)}%，已超过设定的 ${alertPercent}% 提醒线！`
+                );
+            }
+
+            const changeText = change >= 0 ? `+${change.toFixed(2)}%` : `${change.toFixed(2)}%`;
+            document.getElementById('priceChange').textContent = changeText;
+        }
+
+        // 检查价格幅度提醒
+        function checkPriceRangeAlert(currentPrice) {
+            const lastPrice = parseFloat(localStorage.getItem('todayLow')) || currentPrice;
+            const alertPercent = parseFloat(localStorage.getItem('alertPercent')) || 20;
+
+            if (lastPrice === 0) {
+                localStorage.setItem('lastPrice', currentPrice);
+                return;
+            }
+
+            // 计算涨跌幅
+            const change = ((currentPrice - lastPrice) / lastPrice) * 100;
+            const changeAbs = Math.abs(change);
+            const changeText = change >= 0 ? `+${change.toFixed(2)}%` : `${change.toFixed(2)}%`;
+            //document.getElementById('priceChange').textContent = changeText;
+
+            // 超过设定幅度 → 弹窗提醒
+            if (changeAbs >= alertPercent) {
+                const type = change > 0 ? "大幅上涨" : "大幅下跌";
+                showAlert(
+                    "価額変動注意",
+                    `价格${type}！变动幅度 ${changeText}，已超过设定的 ${alertPercent}% 提醒线！`
+                );
+                localStorage.setItem('lastPrice', currentPrice);
+            }
+        }
+
+        // 检查价格阈值提醒
+        function checkPriceAlert(price) {
+            const sellPrice = parseFloat(localStorage.getItem('sellPrice'));
+            const buyPrice = parseFloat(localStorage.getItem('buyPrice'));
+
+            if (!isNaN(sellPrice) && price > sellPrice) {
+                showAlert('卖出提醒', `現在金額 ${price} 大于期望卖出价格 【${sellPrice}】`);
+            }
+
+            if (!isNaN(buyPrice) && price < buyPrice) {
+                showAlert('购入提醒', `現在金額 ${price} 低于期望购入价格 【${buyPrice}】`);
+            }
+        }
+
+        async function fetchGoldPrice() {
+            const priceEl = document.getElementById('price');
+            const updateTimeEl = document.getElementById('updateTime');
+            const loadingEl = document.getElementById('loading');
+            const errorEl = document.getElementById('error');
+            const btn = document.querySelector('.refresh-btn');
+
+            priceEl.textContent = '--';
+            updateTimeEl.textContent = '--';
+            errorEl.textContent = '';
+            loadingEl.textContent = '正在获取...';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('https://api.mxin.moe/api/v1/gold/price');
+                const data = await response.json();
+
+                if (data.code === 0) {
+                    const price = data.data.goldPrice.toFixed(2);
+                    priceEl.textContent = price;
+                    const updateTime = new Date(data.data.realTime).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' });
+                    updateTimeEl.textContent = updateTime;
+
+                    // 新增功能
+                    updateTodayPrice(parseFloat(price));
+                    checkPriceRangeAlert(parseFloat(price));
+                    updateThreshold();
+                    checkPriceAlert(price);
+                } else {
+                    throw new Error(data.msg || '获取失败');
+                }
+            } catch (err) {
+                errorEl.textContent = err.message || '网络错误，请稍后重试';
+            } finally {
+                loadingEl.textContent = '';
+                btn.disabled = false;
+            }
+        }
+
+        // 加载设置 & 初始化价格数据
+        loadSettings();
+        initTodayPriceData();
+        requestNotificationPermission();
+
+        // 首次获取
+        fetchGoldPrice();
+
+        // 定时刷新
+        function scheduleFetch() {
+            fetchGoldPrice();
+            setTimeout(scheduleFetch, 10000);
+        }
+        scheduleFetch();
+    </script>
+</body>
+
+</html>
